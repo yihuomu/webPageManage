@@ -1,0 +1,17 @@
+{
+    "manifest_version": 3,
+    "name": "Tab Saver",
+    "version": "1.0",
+    "description": "一键保存当前窗口所有标签页到本地知识库",
+    "permissions": ["tabs"],
+    "host_permissions": ["http://127.0.0.1:19901/*"],
+    "action": {
+        "default_popup": "popup.html",
+        "default_title": "保存当前窗口标签页"
+    },
+    "icons": {
+        "16": "icon.png",
+        "48": "icon.png",
+        "128": "icon.png"
+    }
+}

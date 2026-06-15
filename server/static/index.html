@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>管理页面</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='4' y='2' width='16' height='20' rx='2' fill='%234a90d9'/%3E%3Crect x='7' y='6' width='10' height='2' rx='1' fill='%23fff'/%3E%3Crect x='7' y='10' width='10' height='2' rx='1' fill='%23fff'/%3E%3Crect x='7' y='14' width='6' height='2' rx='1' fill='%23fff'/%3E%3C/svg%3E">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: "Microsoft YaHei", "PingFang SC", sans-serif; background: #f5f5f5; color: #333; display: flex; height: 100vh; overflow: hidden; }
+
+/* Panel common */
+.panel { display: flex; flex-direction: column; overflow: hidden; }
+.panel-header { padding: 10px 14px; border-bottom: 1px solid #e0e0e0; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+.panel-header h2 { font-size: 14px; font-weight: 600; }
+.panel-header button { width: 26px; height: 26px; border: 1px solid #4a90d9; background: #4a90d9; color: #fff; border-radius: 4px; cursor: pointer; font-size: 17px; line-height: 1; }
+.panel-header button:hover { background: #357abd; }
+.panel-tabs { display: flex; border-bottom: 1px solid #e0e0e0; flex-shrink: 0; }
+.panel-tabs button { flex: 1; padding: 7px 0; border: none; background: none; font-size: 12px; color: #888; cursor: pointer; border-bottom: 2px solid transparent; }
+.panel-tabs button.active { color: #4a90d9; border-bottom-color: #4a90d9; }
+.panel-scroll { flex: 1; overflow-y: auto; }
+
+/* Left sidebar */
+.sidebar-left { width: 240px; min-width: 240px; background: #fff; border-right: 1px solid #e0e0e0; }
+.group-list { padding: 4px 0; }
+.group-item { display: flex; align-items: center; padding: 7px 14px; cursor: pointer; font-size: 13px; gap: 7px; border-left: 3px solid transparent; user-select: none; }
+.group-item:hover { background: #f0f5ff; }
+.group-item.active { background: #e3f0ff; border-left-color: #4a90d9; }
+.group-item.drag-over { background: #d6e8ff; border-left-color: #4a90d9; }
+.group-item-title { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.group-item-count { font-size: 11px; color: #999; flex-shrink: 0; }
+.group-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.group-dot.unsolved { background: #e67e22; }
+.group-dot.solved { background: #388e3c; }
+
+/* Main */
+.main { flex: 1; display: flex; flex-direction: column; overflow: hidden; background: #fff; }
+.main-header { background: #4a90d9; color: #fff; padding: 8px 16px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+.main-header h1 { font-size: 15px; font-weight: 500; }
+.main-header-actions { display: flex; gap: 6px; }
+.main-header-actions button, .main-header-actions select { padding: 4px 10px; border: 1px solid rgba(255,255,255,.4); background: rgba(255,255,255,.15); color: #fff; border-radius: 4px; cursor: pointer; font-size: 12px; }
+.main-header-actions button:hover { background: rgba(255,255,255,.25); }
+.main-header-actions select option { color: #333; background: #fff; }
+
+.toolbar { display: flex; gap: 8px; padding: 8px 16px; border-bottom: 1px solid #e0e0e0; align-items: center; flex-shrink: 0; }
+#search { flex: 1; padding: 6px 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 13px; }
+#search:focus { outline: none; border-color: #4a90d9; }
+.toolbar-info { font-size: 12px; color: #999; white-space: nowrap; }
+
+.content { flex: 1; overflow-y: auto; padding: 12px 16px; }
+
+.detail-empty { text-align: center; padding: 80px 20px; color: #bbb; font-size: 14px; }
+.detail-title-row { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.detail-title-row h3 { font-size: 16px; font-weight: 600; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.detail-title-row input { font-size: 16px; font-weight: 600; flex: 1; padding: 3px 6px; border: 1px solid #4a90d9; border-radius: 3px; outline: none; }
+.badge { font-size: 11px; padding: 2px 8px; border-radius: 10px; flex-shrink: 0; }
+.badge.unsolved { background: #fff3e0; color: #e67e22; }
+.badge.solved { background: #e8f5e9; color: #388e3c; }
+
+.select-bar { display: flex; align-items: center; gap: 8px; padding: 6px 0; margin-bottom: 6px; font-size: 12px; color: #888; min-height: 30px; flex-wrap: wrap; }
+.select-bar button { font-size: 11px; padding: 2px 8px; border: 1px solid #ddd; border-radius: 3px; cursor: pointer; background: #fff; color: #666; white-space: nowrap; }
+.select-bar button:hover { background: #f0f0f0; }
+.select-bar button.primary { background: #4a90d9; color: #fff; border-color: #4a90d9; }
+.select-bar select { padding: 3px 6px; border: 1px solid #ddd; border-radius: 3px; font-size: 12px; max-width: 160px; }
+
+.tab-list { list-style: none; }
+.tab-item { display: flex; align-items: center; padding: 7px 8px; border-bottom: 1px solid #f0f0f0; gap: 7px; cursor: pointer; border-radius: 3px; user-select: none; }
+.tab-item:hover { background: #fafafa; }
+.tab-item.selected { background: #e3f0ff; }
+.tab-checkbox { flex-shrink: 0; }
+.tab-favicon { width: 16px; height: 16px; flex-shrink: 0; }
+.tab-link { flex: 1; font-size: 13px; color: #333; text-decoration: none; word-break: break-all; user-select: none; }
+.tab-extlink { flex-shrink: 0; font-size: 13px; color: #bbb; text-decoration: none; cursor: pointer; padding: 2px 4px; }
+.tab-extlink:hover { color: #4a90d9; }
+.tab-edit-btn { flex-shrink: 0; font-size: 11px; color: #ccc; cursor: pointer; padding: 2px 2px; }
+.tab-edit-btn:hover { color: #4a90d9; }
+.tab-del-btn { flex-shrink: 0; font-size: 11px; color: #ccc; cursor: pointer; padding: 2px 2px; }
+.tab-del-btn:hover { color: #d94a4a; }
+.tab-title-edit { flex: 1; font-size: 13px; padding: 2px 4px; border: 1px solid #4a90d9; border-radius: 3px; outline: none; }
+.tab-idx { flex-shrink: 0; font-size: 11px; color: #ccc; width: 22px; text-align: right; }
+.tab-grp { flex-shrink: 0; font-size: 10px; color: #aaa; max-width: 80px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Right sidebar */
+.sidebar-right { width: 50%; min-width: 0; background: #fff; border-left: 1px solid #e0e0e0; display: flex; flex-direction: row; overflow: hidden; }
+.sidebar-right .all-groups { flex: 0 0 33.33%; align-self: flex-start; height: 50%; border-right: 1px solid #e0e0e0; display: flex; flex-direction: column; overflow: hidden; min-width: 0; padding-top: 92px; }
+.sidebar-right .all-groups .panel-scroll { flex: 1; overflow-y: auto; }
+.sidebar-right .all-tabs { flex: 1; display: flex; flex-direction: column; overflow: hidden; min-width: 0; }
+.sidebar-right .all-tabs .panel-scroll { flex: 1; overflow-y: auto; }
+.right-group-item { display: flex; align-items: center; padding: 10px 14px; cursor: pointer; font-size: 12px; gap: 6px; border-left: 3px solid transparent; user-select: none; margin-bottom: 2px; }
+.right-group-item:hover { background: #f0f5ff; }
+.right-group-item.drag-over { background: #d6e8ff; border-left-color: #4a90d9; }
+.right-group-item-title { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.right-group-item-count { font-size: 10px; color: #999; flex-shrink: 0; }
+.right-tab-item { display: flex; align-items: center; padding: 5px 10px; border-bottom: 1px solid #f5f5f5; gap: 6px; font-size: 12px; cursor: pointer; }
+.right-tab-item:hover { background: #fafafa; }
+.right-tab-item.selected { background: #e3f0ff; }
+.right-tab-global-idx { flex-shrink: 0; font-size: 10px; color: #ccc; width: 20px; text-align: right; }
+
+.section-title { padding: 10px 14px; font-size: 12px; font-weight: 600; color: #666; background: #fafafa; border-bottom: 1px solid #e0e0e0; flex-shrink: 0; display: flex; align-items: center; gap: 4px; }
+.section-title .count { font-weight: 400; color: #999; }
+
+/* Modal overlays */
+.modal-overlay { display: none; position: fixed; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,.4); z-index: 200; justify-content: center; align-items: center; }
+.modal-overlay.show { display: flex; }
+.modal { background: #fff; border-radius: 8px; padding: 24px; width: 420px; box-shadow: 0 4px 20px rgba(0,0,0,.15); }
+.modal h3 { margin-bottom: 16px; font-size: 16px; }
+.modal label { display: block; font-size: 13px; color: #666; margin-bottom: 4px; }
+.modal input { width: 100%; padding: 8px 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 14px; margin-bottom: 16px; }
+.modal input:focus { outline: none; border-color: #4a90d9; }
+.modal-actions { display: flex; gap: 8px; justify-content: flex-end; }
+.modal-actions button { padding: 7px 16px; border: none; border-radius: 4px; cursor: pointer; font-size: 13px; }
+.modal-actions .ok { background: #4a90d9; color: #fff; }
+.modal-actions .cancel { background: #eee; color: #666; }
+
+.file-selector select { padding: 4px 8px; border: 1px solid rgba(255,255,255,.4); background: rgba(255,255,255,.15); color: #fff; border-radius: 3px; font-size: 12px; }
+.file-selector select option { color: #333; background: #fff; }
+</style>
+</head>
+<body>
+
+<!-- Left sidebar -->
+<div class="panel sidebar-left">
+  <div class="panel-header">
+    <h2>问题分组</h2>
+    <button onclick="createGroup()" title="新建分组">+</button>
+  </div>
+  <div class="panel-tabs">
+    <button class="active" data-status="unsolved">未解决</button>
+    <button data-status="solved">已解决</button>
+  </div>
+  <div class="panel-scroll group-list" id="groupList"></div>
+</div>
+
+<!-- Main content -->
+<div class="main">
+  <div class="main-header">
+    <h1>标签页管理器</h1>
+    <div class="main-header-actions">
+      <div class="file-selector">
+        <select id="fileSelect"></select>
+      </div>
+      <button onclick="openConfigModal()">设置</button>
+    </div>
+  </div>
+  <div class="toolbar">
+    <input type="search" id="search" placeholder="搜索问题标题...">
+    <span class="toolbar-info" id="toolbarInfo"></span>
+  </div>
+  <div class="content" id="content">
+    <div class="detail-empty">选择左侧分组查看标签页，或拖动网页到右侧分组</div>
+  </div>
+</div>
+
+<!-- Right sidebar -->
+<div class="panel sidebar-right">
+  <div class="all-groups">
+    <div class="section-title">全部分组</div>
+    <div class="panel-scroll" id="rightGroupList"></div>
+  </div>
+  <div class="all-tabs">
+    <div class="section-title">全部网页 <span class="count" id="allTabsCount"></span></div>
+    <div class="panel-scroll" id="rightTabList"></div>
+  </div>
+</div>
+
+<!-- New group modal -->
+<div class="modal-overlay" id="newGroupModal">
+  <div class="modal">
+    <h3>新建分组</h3>
+    <label>分组名称</label>
+    <input type="text" id="newGroupName" placeholder="输入问题标题...">
+    <div class="modal-actions">
+      <button class="cancel" onclick="closeNewGroupModal()">取消</button>
+      <button class="ok" onclick="confirmCreateGroup()">创建</button>
+    </div>
+  </div>
+</div>
+
+<!-- Config modal -->
+<div class="modal-overlay" id="configModal">
+  <div class="modal">
+    <h3>设置</h3>
+    <label>存储目录</label>
+    <input type="text" id="configStorageDir">
+    <div class="modal-actions">
+      <button class="cancel" onclick="closeConfigModal()">取消</button>
+      <button class="ok" onclick="saveConfig()">保存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const BASE = "";
+
+let questions = [];
+let currentFile = "";
+let ungroupedTabs = [];
+let filterStatus = "unsolved";
+let activeGroupId = null;
+let editingTitle = false;
+let selectedTabs = {};
+let lastCheckedIdx = null;
+let selectedUngrouped = {};
+let lastUngroupedIdx = null;
+let editingTabKey = null;
+
+// --- Init ---
+async function init() {
+  await loadFiles();
+  await loadUngrouped();
+  if (currentFile) await loadQuestions(currentFile);
+
+  document.getElementById("search").addEventListener("input", () => {
+    renderSidebar();
+    renderRightPanel();
+    if (activeGroupId) renderDetail();
+  });
+
+  document.querySelectorAll(".sidebar-left .panel-tabs button").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".sidebar-left .panel-tabs button").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      filterStatus = btn.dataset.status;
+      activeGroupId = null;
+      selectedTabs = {};
+      lastCheckedIdx = null;
+      renderSidebar();
+      renderDetail();
+      renderRightPanel();
+    });
+  });
+}
+
+// --- Data ---
+async function loadFiles() {
+  try {
+    const resp = await fetch(BASE + "/api/files");
+    const files = await resp.json();
+    const sel = document.getElementById("fileSelect");
+    sel.innerHTML = "";
+    if (files.length === 0) { sel.innerHTML = '<option value="">无数据文件</option>'; return; }
+    files.forEach(f => {
+      const opt = document.createElement("option"); opt.value = f.name; opt.textContent = f.name; sel.appendChild(opt);
+    });
+    currentFile = files[0].name;
+    sel.value = currentFile;
+    sel.addEventListener("change", () => {
+      currentFile = sel.value; activeGroupId = null; selectedTabs = {}; loadQuestions(currentFile);
+    });
+  } catch (err) { console.error("loadFiles", err); }
+}
+
+async function loadQuestions(fname) {
+  try {
+    const resp = await fetch(BASE + "/api/questions/file/" + encodeURIComponent(fname));
+    questions = await resp.json();
+    editingTitle = false; selectedTabs = {}; lastCheckedIdx = null;
+    if (activeGroupId && !questions.find(q => q.id === activeGroupId)) activeGroupId = null;
+    renderSidebar(); renderDetail(); renderRightPanel();
+  } catch (err) { questions = []; renderSidebar(); renderDetail(); renderRightPanel(); }
+}
+
+async function loadUngrouped() {
+  try {
+    const resp = await fetch(BASE + "/api/ungrouped");
+    ungroupedTabs = await resp.json();
+    renderRightPanel();
+  } catch (err) { ungroupedTabs = []; }
+}
+
+async function cleanupEmptyGroups() {
+  const emptyIds = questions.filter(q => (q.tabs || []).length === 0).map(q => q.id);
+  for (const id of emptyIds) {
+    await fetch(BASE + "/api/questions/" + id, { method: "DELETE" });
+  }
+  if (emptyIds.length > 0) {
+    questions = questions.filter(q => !emptyIds.includes(q.id));
+    if (activeGroupId && emptyIds.includes(activeGroupId)) activeGroupId = null;
+  }
+}
+
+function getFiltered() {
+  const search = document.getElementById("search").value.toLowerCase();
+  let f = questions.filter(q => q.status === filterStatus);
+  if (search) f = f.filter(q => q.title.toLowerCase().includes(search));
+  return f;
+}
+
+// --- Left sidebar ---
+function renderSidebar() {
+  const filtered = getFiltered();
+  const list = document.getElementById("groupList");
+  const info = document.getElementById("toolbarInfo");
+  const unsolvedCount = questions.filter(q => q.status === "unsolved").length;
+  const solvedCount = questions.filter(q => q.status === "solved").length;
+  info.textContent = `共 ${questions.length} 个分组 (未解决 ${unsolvedCount} · 已解决 ${solvedCount})`;
+
+  if (filtered.length === 0) {
+    list.innerHTML = '<div style="padding:20px;text-align:center;color:#bbb;font-size:13px">暂无分组</div>';
+    return;
+  }
+  list.innerHTML = filtered.map(q => `
+    <div class="group-item${q.id === activeGroupId ? ' active' : ''}" data-gid="${q.id}"
+         draggable="true"
+         ondragstart="onLeftGroupDragStart(event, '${q.id}')"
+         ondragover="onDragOver(event)"
+         ondragleave="onDragLeave(event)"
+         ondragend="onDragEnd(event)"
+         ondrop="onDropOntoLeftGroup(event, '${q.id}')"
+         onclick="selectGroup('${q.id}')">
+      <span class="group-dot ${q.status}"></span>
+      <span class="group-item-title">${escapeHtml(q.title)}</span>
+      <span class="group-item-count">${(q.tabs||[]).length}</span>
+    </div>`).join("");
+}
+
+function selectGroup(gid) {
+  activeGroupId = gid; selectedTabs = {}; lastCheckedIdx = null; editingTitle = false;
+  renderSidebar(); renderDetail();
+}
+
+// --- Main detail ---
+function renderDetail() {
+  const content = document.getElementById("content");
+  if (!activeGroupId) {
+    content.innerHTML = '<div class="detail-empty">选择左侧分组查看标签页，或拖动网页到右侧分组</div>';
+    return;
+  }
+  const q = questions.find(q => q.id === activeGroupId);
+  if (!q) { content.innerHTML = '<div class="detail-empty">分组不存在</div>'; return; }
+
+  const tabs = q.tabs || [];
+  const titleHtml = editingTitle
+    ? `<input id="detailTitleInput" value="${escapeHtml(q.title)}" onkeydown="onTitleKey(event)" onclick="event.stopPropagation()">`
+    : `<h3 ondblclick="startEditTitle()">${escapeHtml(q.title)}</h3>`;
+
+  content.innerHTML = `
+    <div class="detail-title-row">
+      ${titleHtml}
+      <span class="badge ${q.status}">${q.status === 'solved' ? '已解决' : '未解决'}</span>
+      ${!editingTitle ? '<button onclick="startEditTitle()" style="font-size:11px;padding:2px 8px;border:1px solid #ddd;border-radius:3px;cursor:pointer;background:#fff;color:#666">改名</button>' : ''}
+    </div>
+    <div class="select-bar">
+      <button onclick="selectAllTabs()">全选</button>
+      <button onclick="clearTabSelect()">取消选择</button>
+      ${Object.keys(selectedTabs).length > 0 ? `
+        <span>已选 ${Object.keys(selectedTabs).length} 个</span>
+        <select id="moveTarget"><option value="">移动到...</option>${questions.filter(x => x.id !== activeGroupId).map(x => `<option value="${x.id}">${escapeHtml(x.title)}</option>`).join("")}</select>
+        <button class="primary" onclick="moveSelected()">移动</button>
+      ` : ''}
+    </div>
+    <div style="display:flex;gap:6px;margin-bottom:8px">
+      <button onclick="toggleGroupStatus()" style="font-size:11px;padding:3px 8px;border:1px solid #ddd;border-radius:3px;cursor:pointer;background:#fff;color:#666">${q.status === 'unsolved' ? '标记已解决' : '标记未解决'}</button>
+      <button onclick="deleteGroup()" style="font-size:11px;padding:3px 8px;border:1px solid #f5d5d5;border-radius:3px;cursor:pointer;background:#fff;color:#d94a4a">删除分组</button>
+    </div>
+    ${tabs.length === 0
+      ? '<div style="text-align:center;padding:40px;color:#bbb;font-size:13px">暂无标签页，可从其他分组拖入</div>'
+      : `<ul class="tab-list">${tabs.map((t, i) => {
+          const key = tabKey(q.id, i);
+          return `<li class="tab-item${selectedTabs[key]?' selected':''}"
+              data-tabkey="${key}" data-tabidx="${i}" draggable="true"
+              ondragstart="onTabDragStart(event, '${q.id}', ${i})"
+              onclick="onCheckboxClick(event, '${q.id}', ${i})">
+            <input type="checkbox" class="tab-checkbox" draggable="false" ${selectedTabs[key]?'checked':''} onclick="event.stopPropagation();onCheckboxClick(event, '${q.id}',${i})">
+            <img class="tab-favicon" draggable="false" src="${t.favicon||''}" onerror="this.style.display='none'" alt="">
+            ${editingTabKey === key
+              ? `<input class="tab-title-edit" value="${escapeHtml(t.title||t.url)}" data-tabkey="${key}" onkeydown="onTabTitleKey(event, '${q.id}',${i})" onblur="saveTabTitle('${q.id}',${i})" onclick="event.stopPropagation()" draggable="false">`
+              : `<span class="tab-link">${escapeHtml(t.title||t.url)}</span>
+                 <span class="tab-edit-btn" draggable="false" onclick="event.stopPropagation();startEditTabTitle('${q.id}',${i})" title="修改标题">&#9998;</span>`
+            }
+            <a class="tab-extlink" href="${escapeHtml(t.url)}" target="_blank" draggable="false" onclick="event.stopPropagation()" title="打开链接">&#128279;</a>
+            <span class="tab-del-btn" draggable="false" onclick="event.stopPropagation();deleteSingleTab('${q.id}',${i})" title="删除网页">&#10005;</span>
+            <span class="tab-idx">${i+1}</span>
+          </li>`;
+        }).join("")}</ul>`}`;
+
+  if (editingTitle) setTimeout(() => { const inp = document.getElementById("detailTitleInput"); if (inp) { inp.focus(); inp.select(); } }, 50);
+  const mt = document.getElementById("moveTarget");
+  if (mt) mt.addEventListener("change", function() { if (this.value) moveSelectedTo(this.value); });
+}
+
+// --- Right panel ---
+function renderRightPanel() {
+  renderRightGroups();
+  renderRightTabs();
+}
+
+function renderRightGroups() {
+  const list = document.getElementById("rightGroupList");
+  if (questions.length === 0) {
+    list.innerHTML = '<div style="padding:16px;text-align:center;color:#bbb;font-size:12px">无分组</div>';
+    return;
+  }
+  list.innerHTML = questions.map(q => `
+    <div class="right-group-item" data-gid="${q.id}"
+         ondragover="onRightGroupDragOver(event)"
+         ondragleave="onDragLeave(event)"
+         ondrop="onDropOntoRightGroup(event, '${q.id}')"
+         onclick="selectGroup('${q.id}')">
+      <span class="group-dot ${q.status}"></span>
+      <span class="right-group-item-title">${escapeHtml(q.title)}</span>
+      <span class="right-group-item-count">${(q.tabs||[]).length}</span>
+    </div>`).join("");
+}
+
+function renderRightTabs() {
+  const list = document.getElementById("rightTabList");
+  const countEl = document.getElementById("allTabsCount");
+  countEl.textContent = `(${ungroupedTabs.length})`;
+
+  if (ungroupedTabs.length === 0) {
+    list.innerHTML = '<div style="padding:16px;text-align:center;color:#bbb;font-size:12px">暂无未分组网页</div>';
+    return;
+  }
+  list.innerHTML = ungroupedTabs.map((t, i) => `
+    <div class="right-tab-item${selectedUngrouped[i] ? ' selected' : ''}" title="未分组"
+         draggable="true"
+         ondragstart="onUngroupedDragStart(event, ${i})"
+         ondragend="onDragEnd(event)"
+         onclick="onUngroupedTabClick(event, ${i})">
+      <span class="right-tab-global-idx">${i+1}</span>
+      <img class="tab-favicon" src="${t.favicon||''}" onerror="this.style.display='none'" alt="">
+      <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px">${escapeHtml(t.title||t.url)}</span>
+      <span class="tab-del-btn" draggable="false" onclick="event.stopPropagation();deleteUngroupedTab(${i})" title="删除">&#10005;</span>
+    </div>`).join("");
+}
+
+// --- Tab selection ---
+function tabKey(gid, idx) { return gid + ":" + idx; }
+
+function onCheckboxClick(e, gid, idx) {
+  if (e.shiftKey && lastCheckedIdx !== null && gid === activeGroupId) {
+    const q = questions.find(q => q.id === gid);
+    if (!q) return;
+    const from = Math.min(lastCheckedIdx, idx), to = Math.max(lastCheckedIdx, idx);
+    for (let i = from; i <= to; i++) selectedTabs[tabKey(gid, i)] = true;
+  } else {
+    const key = tabKey(gid, idx);
+    if (selectedTabs[key]) delete selectedTabs[key];
+    else selectedTabs[key] = true;
+    lastCheckedIdx = idx;
+  }
+  renderDetail();
+}
+
+function selectAllTabs() {
+  const q = questions.find(q => q.id === activeGroupId);
+  if (q) q.tabs.forEach((_, i) => selectedTabs[tabKey(activeGroupId, i)] = true);
+  renderDetail();
+}
+
+function clearTabSelect() { selectedTabs = {}; renderDetail(); }
+
+function onUngroupedTabClick(e, idx) {
+  if (e.shiftKey && lastUngroupedIdx !== null) {
+    const from = Math.min(lastUngroupedIdx, idx), to = Math.max(lastUngroupedIdx, idx);
+    for (let i = from; i <= to; i++) selectedUngrouped[i] = true;
+  } else {
+    if (selectedUngrouped[idx]) delete selectedUngrouped[idx];
+    else selectedUngrouped[idx] = true;
+    lastUngroupedIdx = idx;
+  }
+  renderRightTabs();
+}
+
+// --- Move tabs ---
+async function moveSelectedTo(targetId) {
+  if (!targetId || targetId === activeGroupId) return;
+  const indices = Object.keys(selectedTabs).filter(k => k.startsWith(activeGroupId + ":")).map(k => parseInt(k.split(":")[1]));
+  if (indices.length === 0) return;
+  await doMoveTabs(activeGroupId, targetId, indices);
+}
+
+async function moveSelected() {
+  const targetId = document.getElementById("moveTarget")?.value;
+  if (targetId) await moveSelectedTo(targetId);
+}
+
+async function doMoveTabs(sourceId, targetId, indices) {
+  const resp = await fetch(BASE + "/api/tabs/move", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ sourceId, targetId, tabIndices: indices })
+  });
+  const data = await resp.json();
+  if (data.ok) {
+    const source = questions.find(q => q.id === sourceId);
+    const target = questions.find(q => q.id === targetId);
+    if (source && target) {
+      const moved = [];
+      for (const i of indices.sort((a, b) => b - a)) { if (i < source.tabs.length) moved.push(source.tabs.splice(i, 1)[0]); }
+      moved.reverse();
+      target.tabs.push(...moved);
+      if (source.tabs.length === 0) { questions = questions.filter(q => q.id !== sourceId); if (activeGroupId === sourceId) activeGroupId = targetId; }
+    }
+    selectedTabs = {}; lastCheckedIdx = null;
+    renderSidebar(); renderDetail(); renderRightPanel();
+  }
+}
+
+// --- Drag: tabs to right panel groups ---
+function onTabDragStart(e, gid, idx) {
+  const key = tabKey(gid, idx);
+  if (!selectedTabs[key]) { selectedTabs = {}; selectedTabs[key] = true; }
+  e.dataTransfer.setData("application/sourceGroupId", gid);
+  e.dataTransfer.effectAllowed = "move";
+}
+
+function onUngroupedDragStart(e, idx) {
+  if (!selectedUngrouped[idx]) { selectedUngrouped = {}; selectedUngrouped[idx] = true; }
+  e.dataTransfer.setData("application/ungroupedIndex", String(idx));
+  e.dataTransfer.effectAllowed = "move";
+}
+
+function onRightGroupDragOver(e) {
+  e.preventDefault();
+  e.dataTransfer.dropEffect = "move";
+  if (e.dataTransfer.types.includes("application/sourceGroupId") || e.dataTransfer.types.includes("application/ungroupedIndex")) e.currentTarget.classList.add("drag-over");
+}
+
+function onDragLeave(e) { e.currentTarget.classList.remove("drag-over"); }
+function onDragEnd(e) {
+  document.querySelectorAll(".drag-over").forEach(el => el.classList.remove("drag-over"));
+}
+
+async function onDropOntoRightGroup(e, targetId) {
+  e.preventDefault(); e.currentTarget.classList.remove("drag-over");
+  const ungroupedIdx = e.dataTransfer.getData("application/ungroupedIndex");
+  if (ungroupedIdx !== "") {
+    const indices = Object.keys(selectedUngrouped).map(Number).sort((a, b) => b - a);
+    if (indices.length > 0) await moveFromUngrouped(indices, targetId);
+    return;
+  }
+  const sourceId = e.dataTransfer.getData("application/sourceGroupId");
+  if (!sourceId || sourceId === targetId) return;
+  const tabIdx = e.dataTransfer.getData("application/tabIndex");
+  let indices;
+  if (tabIdx !== "") {
+    indices = [parseInt(tabIdx)];
+  } else {
+    indices = Object.keys(selectedTabs).filter(k => k.startsWith(sourceId + ":")).map(k => parseInt(k.split(":")[1]));
+  }
+  if (indices.length > 0) await doMoveTabs(sourceId, targetId, indices);
+}
+
+// --- Drag: left sidebar group merge ---
+function onLeftGroupDragStart(e, gid) {
+  e.dataTransfer.setData("application/groupDrag", gid);
+  e.dataTransfer.effectAllowed = "move";
+}
+
+function onDragOver(e) {
+  e.preventDefault();
+  e.dataTransfer.dropEffect = "move";
+  if (e.dataTransfer.types.includes("application/groupDrag") || e.dataTransfer.types.includes("application/ungroupedIndex")) e.currentTarget.classList.add("drag-over");
+}
+
+async function onDropOntoLeftGroup(e, targetId) {
+  e.preventDefault(); e.currentTarget.classList.remove("drag-over");
+  if (e.dataTransfer.types.includes("application/ungroupedIndex")) {
+    const indices = Object.keys(selectedUngrouped).map(Number).sort((a, b) => b - a);
+    if (indices.length > 0) { await moveFromUngrouped(indices, targetId); }
+    return;
+  }
+  if (e.dataTransfer.types.includes("application/groupDrag")) {
+    const sourceId = e.dataTransfer.getData("application/groupDrag");
+    if (sourceId && sourceId !== targetId) await mergeGroups(sourceId, targetId);
+  } else if (e.dataTransfer.types.includes("application/sourceGroupId")) {
+    const sourceId = e.dataTransfer.getData("application/sourceGroupId");
+    if (sourceId && sourceId !== targetId) {
+      const tabIdx = e.dataTransfer.getData("application/tabIndex");
+      let indices;
+      if (tabIdx !== "") {
+        indices = [parseInt(tabIdx)];
+      } else {
+        indices = Object.keys(selectedTabs).filter(k => k.startsWith(sourceId + ":")).map(k => parseInt(k.split(":")[1]));
+      }
+      if (indices.length > 0) await doMoveTabs(sourceId, targetId, indices);
+    }
+  }
+}
+
+async function mergeGroups(sourceId, targetId) {
+  const resp = await fetch(BASE + "/api/questions/merge", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ sourceIds: [sourceId], targetId })
+  });
+  const data = await resp.json();
+  if (data.ok) {
+    questions = questions.filter(q => q.id !== sourceId);
+    const target = questions.find(q => q.id === targetId);
+    if (target) Object.assign(target, data.question);
+    if (activeGroupId === sourceId) activeGroupId = targetId;
+    renderSidebar(); renderDetail(); renderRightPanel();
+  }
+}
+
+// --- Group actions ---
+function createGroup() {
+  document.getElementById("newGroupName").value = "";
+  document.getElementById("newGroupModal").classList.add("show");
+  setTimeout(() => document.getElementById("newGroupName").focus(), 100);
+}
+function closeNewGroupModal() { document.getElementById("newGroupModal").classList.remove("show"); }
+async function confirmCreateGroup() {
+  const name = document.getElementById("newGroupName").value.trim();
+  if (!name) return;
+  const resp = await fetch(BASE + "/api/questions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title: name }) });
+  const data = await resp.json();
+  if (data.ok) {
+    questions.push(data.question); activeGroupId = data.question.id;
+    closeNewGroupModal();
+    renderSidebar(); renderDetail(); renderRightPanel();
+  }
+}
+
+function startEditTitle() { editingTitle = true; renderDetail(); }
+function onTitleKey(e) { if (e.key === "Enter") saveEditTitle(); if (e.key === "Escape") { editingTitle = false; renderDetail(); } }
+async function saveEditTitle() {
+  const inp = document.getElementById("detailTitleInput"); if (!inp) return;
+  const title = inp.value.trim(); if (!title) return;
+  await fetch(BASE + "/api/questions/" + activeGroupId, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title }) });
+  const q = questions.find(q => q.id === activeGroupId); if (q) q.title = title;
+  editingTitle = false; renderSidebar(); renderDetail(); renderRightPanel();
+}
+
+function startEditTabTitle(gid, idx) {
+  editingTabKey = tabKey(gid, idx);
+  renderDetail();
+  setTimeout(() => {
+    const inp = document.querySelector('.tab-title-edit');
+    if (inp) { inp.focus(); inp.select(); }
+  }, 50);
+}
+
+function onTabTitleKey(e, gid, idx) {
+  if (e.key === "Enter") { e.target.blur(); return; }
+  if (e.key === "Escape") { editingTabKey = null; renderDetail(); }
+}
+
+async function saveTabTitle(gid, idx) {
+  const inp = document.querySelector('.tab-title-edit');
+  if (!inp) return;
+  const newTitle = inp.value.trim();
+  if (!newTitle) { editingTabKey = null; renderDetail(); return; }
+  const q = questions.find(q => q.id === gid);
+  if (q && q.tabs[idx]) {
+    q.tabs[idx].title = newTitle;
+    await fetch(BASE + "/api/questions/" + gid, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tabs: q.tabs }) });
+  }
+  editingTabKey = null;
+  renderDetail(); renderRightPanel();
+}
+
+async function deleteSingleTab(gid, idx) {
+  if (!confirm("确定删除此网页？")) return;
+  const q = questions.find(q => q.id === gid);
+  if (!q) return;
+  q.tabs.splice(idx, 1);
+  await fetch(BASE + "/api/questions/" + gid, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tabs: q.tabs }) });
+  if (q.tabs.length === 0) { questions = questions.filter(x => x.id !== gid); if (activeGroupId === gid) activeGroupId = null; }
+  selectedTabs = {}; lastCheckedIdx = null;
+  renderSidebar(); renderDetail(); renderRightPanel();
+}
+
+async function toggleGroupStatus() {
+  const q = questions.find(q => q.id === activeGroupId); if (!q) return;
+  const newStatus = q.status === "unsolved" ? "solved" : "unsolved";
+  await fetch(BASE + "/api/questions/" + activeGroupId, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status: newStatus }) });
+  q.status = newStatus;
+  if (newStatus !== filterStatus) activeGroupId = null;
+  renderSidebar(); renderDetail(); renderRightPanel();
+}
+
+async function deleteGroup() {
+  if (!confirm("确定删除此分组及其所有链接？")) return;
+  await fetch(BASE + "/api/questions/" + activeGroupId, { method: "DELETE" });
+  questions = questions.filter(q => q.id !== activeGroupId); activeGroupId = null;
+  renderSidebar(); renderDetail(); renderRightPanel();
+}
+
+// --- Ungrouped tabs ---
+async function moveFromUngrouped(indices, targetId) {
+  const resp = await fetch(BASE + "/api/ungrouped/move", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ indices, targetId })
+  });
+  const data = await resp.json();
+  if (data.ok) {
+    for (const i of indices.sort((a, b) => b - a)) ungroupedTabs.splice(i, 1);
+    // Refresh the target group from server
+    const qResp = await fetch(BASE + "/api/questions/file/" + encodeURIComponent(currentFile));
+    const fresh = await qResp.json();
+    const target = fresh.find(q => q.id === targetId);
+    if (target) {
+      const existing = questions.find(q => q.id === targetId);
+      if (existing) existing.tabs = target.tabs;
+    }
+    selectedTabs = {}; lastCheckedIdx = null;
+    selectedUngrouped = {}; lastUngroupedIdx = null;
+    renderSidebar(); renderDetail(); renderRightPanel();
+  }
+}
+
+async function deleteUngroupedTab(idx) {
+  if (!confirm("确定删除此未分组网页？")) return;
+  await fetch(BASE + "/api/ungrouped/" + idx, { method: "DELETE" });
+  ungroupedTabs.splice(idx, 1);
+  renderRightPanel();
+}
+
+// --- Config ---
+async function openConfigModal() {
+  const resp = await fetch(BASE + "/api/config"); const cfg = await resp.json();
+  document.getElementById("configStorageDir").value = cfg.storage_dir || "";
+  document.getElementById("configModal").classList.add("show");
+}
+function closeConfigModal() { document.getElementById("configModal").classList.remove("show"); }
+async function saveConfig() {
+  const storage_dir = document.getElementById("configStorageDir").value.trim();
+  await fetch(BASE + "/api/config", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ storage_dir }) });
+  closeConfigModal(); alert("配置已保存。"); location.reload();
+}
+
+function escapeHtml(s) { const d = document.createElement("div"); d.textContent = s; return d.innerHTML; }
+
+// --- Keyboard ---
+document.addEventListener("keydown", e => {
+  if (e.key === "Delete" && activeGroupId && Object.keys(selectedTabs).length > 0) { e.preventDefault(); deleteSelectedTabs(); }
+  if (e.ctrlKey && e.key === "a" && activeGroupId && (document.activeElement === document.body || document.activeElement === document.getElementById("content"))) {
+    e.preventDefault(); selectAllTabs();
+  }
+});
+
+async function deleteSelectedTabs() {
+  const indices = Object.keys(selectedTabs).filter(k => k.startsWith(activeGroupId + ":")).map(k => parseInt(k.split(":")[1]));
+  if (indices.length === 0 || !confirm(`确定删除选中的 ${indices.length} 个标签页？`)) return;
+  const q = questions.find(q => q.id === activeGroupId); if (!q) return;
+  for (const i of indices.sort((a, b) => b - a)) q.tabs.splice(i, 1);
+  await fetch(BASE + "/api/questions/" + activeGroupId, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tabs: q.tabs }) });
+  if (q.tabs.length === 0) { questions = questions.filter(x => x.id !== activeGroupId); activeGroupId = null; }
+  selectedTabs = {}; lastCheckedIdx = null;
+  renderSidebar(); renderDetail(); renderRightPanel();
+}
+
+init();
+</script>
+</body>
+</html>
